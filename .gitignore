@@ -1,0 +1,50 @@
+# ==============================================================================
+# .gitignore - HarvestPoint AgroBusiness AI (R & Git)
+# ==============================================================================
+
+# --- Sessões e Artefatos Locais do R ---
+.Rhistory
+.RData
+.Rdata
+.Ruserdata
+.Rproj.user/
+*.Rproj
+*.Rcheck/
+*.tar.gz
+*.Rout
+.build_installer/
+.Rcpp_cache/
+
+# --- Persistência em Tempo de Execução (dados e modelos) ---
+# Preserva a estrutura dos diretórios via .gitkeep mas ignora arquivos gerados
+dados/*
+!dados/.gitkeep
+modelos/*
+!modelos/.gitkeep
+
+# Artefatos binários e temporários gerais
+*.rds
+*.rds.tmp
+atomic_*.rds
+*.tmp
+
+# --- Resíduos e Caches de Python (Garantia de Não-Regressão) ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# --- IDEs, Editores e Arquivos do Sistema Operacional ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+*~
+*.swp
+*.swo

@@ -1,0 +1,19 @@
+Package: HarvestPointR
+Title: Planejador Inteligente de Fazendas e Previsao de Safra com Random Forest
+Version: 1.0.0
+Authors@R: person("Equipe", "HarvestPoint", email = "contato@harvestpoint.ag", role = c("aut", "cre"))
+Description: Sistema agronomico de planejamento agricola e previsao do periodo de colheita
+    utilizando Random Forest (ranger) no Vale do Sao Francisco / Semiárido brasileiro,
+    com suporte a retreinamento continuo supervisionado via feedback de agricultores,
+    analise de payback financeiro, classificacao de viabilidade e zoneamento com sensores IoT.
+License: MIT
+Encoding: UTF-8
+RoxygenNote: 7.2.3
+Imports:
+    ranger (>= 0.16.0),
+    plumber (>= 1.2.0),
+    jsonlite (>= 1.8.0),
+    testthat (>= 3.1.0)
+Suggests:
+    knitr,
+    rmarkdown
