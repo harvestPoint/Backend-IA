@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "harvestpoint-backend-ia"
+version = "2.0.0"
+description = "Módulo de Machine Learning (Random Forest) e planejamento agrícola para o Semiárido integrado ao backend Ruby on Rails."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+  { name = "Equipe HarvestPoint AgroBusiness AI" }
+]
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn>=0.30.0",
+  "scikit-learn>=1.5.0",
+  "joblib>=1.4.0",
+  "pandas>=2.2.0",
+  "numpy>=1.26.0",
+  "pydantic>=2.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+  "httpx>=0.27.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["testes"]
+pythonpath = ["."]
+addopts = "-v"
