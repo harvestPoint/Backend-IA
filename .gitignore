@@ -1,46 +1,83 @@
-# ==============================================================================
-# .gitignore - HarvestPoint AgroBusiness AI (Python)
-# ==============================================================================
 
-# --- Ambientes Virtuais e Caches Python ---
-.venv/
-venv/
-env/
+# ==========================================
+# Python
+# ==========================================
 __pycache__/
 *.py[cod]
 *$py.class
-*.pyc
-*.pyo
-*.pyd
+*.so
+
+# ==========================================
+# Ambientes virtuais
+# ==========================================
+.venv/
+venv/
+env/
+ENV/
+
+# ==========================================
+# Variáveis de ambiente e credenciais
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# ==========================================
+# Cache e ferramentas de desenvolvimento
+# ==========================================
 .pytest_cache/
-.coverage
-htmlcov/
 .mypy_cache/
 .ruff_cache/
+.pytype/
+.dmypy.json
+.pyre/
+
+# ==========================================
+# Testes e cobertura
+# ==========================================
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# ==========================================
+# Distribuição e empacotamento
+# ==========================================
 build/
 dist/
 *.egg-info/
+.eggs/
+pip-wheel-metadata/
 
-# --- Persistência em Tempo de Execução (dados e modelos) ---
-# Preserva a estrutura dos diretórios via .gitkeep mas ignora arquivos gerados
-dados/*
-!dados/.gitkeep
-modelos/*
-!modelos/.gitkeep
-
-# Artefatos binários e temporários gerais
-*.joblib
-*.pkl
+# ==========================================
+# Logs e arquivos temporários
+# ==========================================
+*.log
 *.tmp
-atomic_*
+*.bak
+temp/
 
-# --- IDEs, Editores e Arquivos do Sistema Operacional ---
-.vscode/
+# ==========================================
+# IDEs e editores
+# ==========================================
 .idea/
+.vscode/
+
+# ==========================================
+# Sistema operacional
+# ==========================================
 .DS_Store
 Thumbs.db
-ehthumbs.db
 desktop.ini
-*~
-*.swp
-*.swo
+
+# ==========================================
+# Bancos locais
+# ==========================================
+*.sqlite
+*.sqlite3
+*.db

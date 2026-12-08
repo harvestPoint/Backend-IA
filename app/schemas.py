@@ -1,196 +1,318 @@
-"""Esquemas Pydantic (contratos HTTP JSON) alinhados ao backend Ruby on Rails."""
+"""Esquemas Pydantic de entrada e saída do módulo HarvestPoint Backend-IA."""
 
 from __future__ import annotations
 
-from datetime import date
-from typing import Any, Optional
-
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from typing import Any, Literal
+from pydantic import BaseModel, Field
 
 
-class PrevisaoColheitaRequest(BaseModel):
-    """Corpo da requisição de previsão mensal de colheita (`POST /api/v1/prever-colheita`).
+# =====================================================================
+# Modelos de Entrada (espelham exatamente os modelos/serializers Rails)
+# =====================================================================
 
-    Aceita tanto os nomes de campos usados pelo Rails (`data_plantio`, `ciclo_medio_dias`,
-    `temperatura`, `umidade`, `lote_id`) quanto sinônimos agronômicos diretos.
-    """
-
-    model_config = ConfigDict(extra="allow")
-
-    lote_id: Optional[int] = Field(default=None, description="ID do Lote no backend Rails.")
-    recomendacao_id: Optional[int] = Field(
-        default=None, description="ID opcional da RecomendacaoColheita no Rails."
-    )
-    cultura: str = Field(..., min_length=1, description="Nome da cultura (ex.: Manga Palmer, Uva, Melão, Tomate).")
-    data_plantio: Optional[date] = Field(
-        default=None,
-        description="Data do plantio ou poda inicial (YYYY-MM-DD). Se informada, infere mês inicial e janela de 7 dias.",
-    )
-    mes_evento_inicial: Optional[int] = Field(
-        default=None,
-        ge=1,
-        le=12,
-        description="Mês do evento inicial (1 a 12). Opcional quando `data_plantio` é informado.",
-    )
-    tipo_evento: Optional[str] = Field(
-        default=None,
-        description="Tipo do manejo inicial (`poda_producao`, `plantio`, `semeadura`).",
-    )
-    ciclo_medio_dias: Optional[float] = Field(
-        default=None,
-        gt=0,
-        description="Ciclo médio da cultura em dias (campo `Cultura.ciclo_medio_dias` do Rails).",
-    )
-    dias_ciclo_base: Optional[float] = Field(
-        default=None,
-        gt=0,
-        description="Sinônimo de `ciclo_medio_dias` em dias.",
-    )
-    tipo_irrigacao: Optional[str] = Field(
-        default="Gotejamento",
-        description="Sistema de irrigação (`Gotejamento` ou `Microaspersao`).",
-    )
-    area_ha: Optional[float] = Field(default=None, gt=0, description="Área do lote em hectares.")
-    area_hectares: Optional[float] = Field(default=None, gt=0, description="Sinônimo de `area_ha`.")
-    risco_climatico: Optional[float] = Field(
-        default=None, ge=0.0, le=1.0, description="Índice de risco climático (0.0 a 1.0)."
-    )
-    temperatura: Optional[float] = Field(
-        default=None, description="Temperatura atual/média em °C (campo `LeituraSensor.temperatura`)."
-    )
-    temperatura_media_c: Optional[float] = Field(
-        default=None, description="Sinônimo de `temperatura` em °C."
-    )
-    umidade: Optional[float] = Field(
-        default=None, ge=0.0, le=100.0, description="Umidade relativa do ar/solo em % (`LeituraSensor.umidade`)."
-    )
-    umidade_relativa: Optional[float] = Field(
-        default=None, ge=0.0, le=100.0, description="Sinônimo de `umidade` em %."
-    )
-    precipitacao_mm: Optional[float] = Field(
-        default=None, ge=0.0, description="Precipitação média anual/sazonal em mm."
-    )
-    horas_sol_ano: Optional[float] = Field(
-        default=None, ge=0.0, description="Insolação anual em horas."
-    )
-
-    @model_validator(mode="after")
-    def validar_referencia_temporal(self) -> "PrevisaoColheitaRequest":
-        """Garante que `mes_evento_inicial` ou `data_plantio` seja fornecido."""
-        if self.mes_evento_inicial is None:
-            if self.data_plantio is not None:
-                self.mes_evento_inicial = self.data_plantio.month
-            else:
-                raise ValueError(
-                    "Informe 'mes_evento_inicial' (1 a 12) ou 'data_plantio' (YYYY-MM-DD)."
-                )
-        return self
+class PropriedadeInput(BaseModel):
+    id: int
+    nome: str
+    municipio: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    area_total: float | None = None
 
 
-class PrevisaoColheitaResponse(BaseModel):
-    """Resposta da previsão mensal de colheita compatível com `RecomendacaoColheita`."""
+class CulturaInput(BaseModel):
+    id: int
+    nome: str
+    ciclo_medio_dias: int = 120
+    temperatura_min: float = 20.0
+    temperatura_max: float = 35.0
+    umidade_min: float = 40.0
+    umidade_max: float = 70.0
 
-    sucesso: bool = True
-    lote_id: Optional[int] = None
+
+class LoteInput(BaseModel):
+    id: int
+    nome: str
+    propriedade_id: int
+    propriedade: str | None = None
+    cultura_id: int | None = None
+    cultura: str | None = None
+    area: float | None = None
+    area_ha: float | None = None
+    data_plantio: str | None = None
+    data_fim_ciclo: str | None = None
+    previsao_colheita_cadastrada: str | None = None
+    data_inicio_recomendacao: str | None = None
+    data_fim_recomendacao: str | None = None
+    status: str | None = "ATIVO"
+    # Campo opcional: inexistente no schema atual do PostgreSQL; quando ausente, não inventamos.
+    producao_estimada_kg: float | None = None
+    maturacao_brix: float | None = None
+
+
+class SensorInput(BaseModel):
+    id: int
+    codigo: str
+    lote_id: int | None = None
+    status: str | None = "ATIVO"
+
+
+class LeituraInput(BaseModel):
+    id: int | None = None
+    sensor_id: int | None = None
+    sensor_codigo: str | None = None
+    lote_id: int | None = None
+    temperatura: float | str | None = None
+    umidade: float | str | None = None
+    data_hora: str | None = None
+
+
+class ClimaRegiaoInput(BaseModel):
+    id: int | None = None
+    propriedade_id: int
+    data_previsao: str
+    temperatura_min: float
+    temperatura_max: float
+    chance_chuva_percentual: float = 0.0
+    precipitacao_mm: float | None = None
+
+
+class PrecoMercadoInput(BaseModel):
+    id: int | None = None
+    cultura_id: int
+    cultura_nome: str | None = None
+    preco_medio: float
+    moeda: str = "BRL"
+    data_cotacao: str
+
+
+class DestinoComexInput(BaseModel):
+    pais: str
+    kg: float = 0.0
+    fob_usd: float = 0.0
+    participacao: float = 0.0
+
+
+class ExportacaoComexInput(BaseModel):
+    produto: str
+    ncm: str | None = None
+    meses_pico: list[int] = Field(default_factory=list)
+    top_destinos: list[DestinoComexInput] = Field(default_factory=list)
+    total_kg_12m: float | None = None
+    total_fob_usd_12m: float | None = None
+    preco_medio_usd_kg: float | None = None
+    fonte: str | None = None
+    atualizado_em: str | None = None
+    erro: str | None = None
+
+
+class FatiaLogisticaInput(BaseModel):
+    nome: str
+    kg: float = 0.0
+    fob_usd: float = 0.0
+    participacao: float = 0.0
+
+
+class LogisticaComexInput(BaseModel):
+    produto: str
+    ncm: str | None = None
+    total_kg: float | None = None
+    modais: list[FatiaLogisticaInput] = Field(default_factory=list)
+    saidas: list[FatiaLogisticaInput] = Field(default_factory=list)
+    fonte: str | None = None
+    atualizado_em: str | None = None
+    erro: str | None = None
+
+
+class DolarInput(BaseModel):
+    compra: float | None = None
+    venda: float | None = None
+    data_hora: str | None = None
+    fonte: str | None = None
+    erro: str | None = None
+
+
+class CustoLogisticoInput(BaseModel):
+    """Estrutura opcional caso custos e prazos logísticos sejam fornecidos."""
+
+    produto: str
+    mercado_destino: str | None = None
+    modal: str | None = None
+    custo_estimado_brl_kg: float | None = None
+    custo_total_estimado_brl: float | None = None
+    prazo_estimado_dias: int | None = None
+
+
+class FiltrosAnalise(BaseModel):
+    propriedade_id: int | None = None
+    cultura_id: int | None = None
+    lote_id: int | None = None
+    data_inicio: str | None = None
+    data_fim: str | None = None
+    dias: int | None = None
+
+
+class AnaliseCompletaRequest(BaseModel):
+    propriedades: list[PropriedadeInput] = Field(default_factory=list)
+    culturas: list[CulturaInput] = Field(default_factory=list)
+    lotes: list[LoteInput] = Field(default_factory=list)
+    sensores: list[SensorInput] = Field(default_factory=list)
+    leituras: list[LeituraInput] = Field(default_factory=list)
+    clima_regioes: list[ClimaRegiaoInput] = Field(default_factory=list)
+    precos_mercado: list[PrecoMercadoInput] = Field(default_factory=list)
+    exportacao_comex: list[ExportacaoComexInput] = Field(default_factory=list)
+    logistica_comex: list[LogisticaComexInput] = Field(default_factory=list)
+    dolar: DolarInput | None = None
+    custos_logisticos: list[CustoLogisticoInput] = Field(default_factory=list)
+    filtros: FiltrosAnalise = Field(default_factory=FiltrosAnalise)
+    data_referencia: str | None = None
+    origem_dados: Literal["banco_rails", "sintetico_demonstracao"] = "banco_rails"
+
+
+# =====================================================================
+# Modelos de Saída (estruturados e interpretáveis)
+# =====================================================================
+
+class RegistroDescartado(BaseModel):
+    indice: int
+    leitura_id: int | None = None
+    sensor_id: int | None = None
+    categoria: str
+    motivo: str
+    temperatura_original: Any = None
+    umidade_original: Any = None
+    data_hora_original: Any = None
+
+
+class QualidadeDadosResumo(BaseModel):
+    origem_dados: str
+    dados_sinteticos: bool
+    total_leituras_recebidas: int
+    total_leituras_validas: int
+    total_leituras_filtradas: int
+    total_leituras_descartadas: int
+    taxa_aproveitamento_pct: float
+    eventos_extremos_preservados: int
+    descartes_por_categoria: dict[str, int]
+    alertas_qualidade: list[str]
+    registros_descartados: list[RegistroDescartado]
+    limitacoes_estrutura: list[str]
+
+
+class EstatisticaVariavel(BaseModel):
+    media: float | None = None
+    minima: float | None = None
+    maxima: float | None = None
+    mediana: float | None = None
+    desvio_padrao: float | None = None
+    amplitude: float | None = None
+
+
+class PontoSerieDiaria(BaseModel):
+    dia: str
+    temperatura_media: float
+    temperatura_min: float
+    temperatura_max: float
+    umidade_media: float
+    umidade_min: float
+    umidade_max: float
+    amplitude_termica: float
+    leituras: int
+    atipico: bool = False
+    motivos_atipicos: list[str] = Field(default_factory=list)
+
+
+class ComparativoEntidade(BaseModel):
+    id: int
+    nome: str
+    contexto: str | None = None
+    total_leituras: int
+    temperatura_media: float | None = None
+    temperatura_min: float | None = None
+    temperatura_max: float | None = None
+    umidade_media: float | None = None
+    umidade_min: float | None = None
+    umidade_max: float | None = None
+    pct_dentro_faixa: float | None = None
+    eventos_extremos: int = 0
+
+
+class RiscoClimatico(BaseModel):
+    lote_id: int | None = None
+    lote_nome: str | None = None
+    propriedade_nome: str | None = None
+    cultura: str | None = None
+    tipo: str
+    severidade: Literal["baixo", "medio", "alto"]
+    indicador_observado: str
+    descricao: str
+    fonte_regra: str
+
+
+class AnaliseClimaticaResponse(BaseModel):
+    periodo_analisado: dict[str, Any]
+    temperatura: EstatisticaVariavel
+    umidade: EstatisticaVariavel
+    pct_dentro_faixa_temp: float | None = None
+    pct_dentro_faixa_umid: float | None = None
+    pct_conforto_geral: float | None = None
+    serie_diaria: list[PontoSerieDiaria]
+    comparativo_propriedades: list[ComparativoEntidade]
+    comparativo_lotes: list[ComparativoEntidade]
+    periodos_atipicos: list[PontoSerieDiaria]
+    riscos_identificados: list[RiscoClimatico]
+
+
+class RecomendacaoColheitaResponse(BaseModel):
+    lote_id: int
+    lote_nome: str
+    propriedade_nome: str | None = None
     cultura: str
-    mes_evento_inicial: int
-    tipo_evento: str
-    mes_colheita: int = Field(..., ge=1, le=12, description="Mês previsto para colheita (1 a 12).")
-    nome_mes_colheita: str = Field(..., description="Nome do mês previsto em Português-BR.")
-    mes_previsto_num: int = Field(..., ge=1, le=12, description="Alias numérico do mês previsto.")
-    mes_previsto_nome: str = Field(..., description="Alias nominal do mês previsto.")
-    grau_confianca: float = Field(..., ge=0.0, le=1.0, description="Probabilidade da classe vencedora (0.0 a 1.0).")
-    confianca_percentual: float = Field(..., ge=0.0, le=100.0, description="Grau de confiança em percentual (0 a 100).")
-    data_inicio: str = Field(..., description="Data inicial sugerida da janela de colheita (YYYY-MM-DD).")
-    data_fim: str = Field(..., description="Data final sugerida da janela de 7 dias (YYYY-MM-DD).")
-    probabilidades_por_mes: dict[str, float] = Field(
-        ..., description="Distribuição completa das probabilidades para os 12 meses."
-    )
-    janela_exportacao_favoravel: bool
-    observacao_agronomica: str
-    versao_modelo: str
+    data_plantio: str | None = None
+    previsao_colheita_cadastrada: str | None = None
+    periodo_recomendado: dict[str, Any]
+    classificacao: Literal["favoravel", "atencao", "desfavoravel"]
+    score_climatico: float | None = None
+    determina_maturacao_real: bool = False
+    indicadores_utilizados: dict[str, Any]
+    justificativa: str
+    data_analise: str
+    dados_suficientes: bool
+    limitacoes: list[str]
+    regra_referencia: str
 
 
-class FeedbackColheitaRequest(BaseModel):
-    """Corpo da requisição de feedback do agricultor (`POST /api/v1/feedback-colheita`)."""
-
-    model_config = ConfigDict(extra="allow")
-
-    recomendacao_id: Optional[int] = Field(
-        default=None, description="ID da recomendação no backend Rails."
-    )
-    id_feedback: Optional[str] = Field(default=None, description="Identificador externo opcional.")
-    mes_previsto: int = Field(..., ge=1, le=12, description="Mês que o modelo previu originalmente (1 a 12).")
-    aceito: bool = Field(..., description="True se o agricultor aceitou; False se rejeitou.")
-    mes_corrigido: Optional[int] = Field(
-        default=None,
-        ge=1,
-        le=12,
-        description="Mês real informado pelo produtor quando `aceito=False` (opcional).",
-    )
-    gatilho_retreino: int = Field(
-        default=10,
-        ge=1,
-        le=1000,
-        description="Frequência de feedbacks para disparo automático do retreinamento (padrão: 10).",
-    )
-    dados_entrada: Optional[dict[str, Any]] = Field(
-        default=None,
-        description="Features da lavoura usadas na previsão original (cultura, mes_evento_inicial, sensores, etc.).",
-    )
+class RecomendacaoExportacaoResponse(BaseModel):
+    produto_analisado: str
+    lote_id: int
+    lote_nome: str
+    propriedade_nome: str | None = None
+    area_ha: float | None = None
+    producao_estimada_kg: float | None = None
+    previsao_colheita: str | None = None
+    classificacao_colheita: str | None = None
+    mercado_destino_considerado: str | None = None
+    destinos_alternativos: list[dict[str, Any]] = Field(default_factory=list)
+    preco_referencia_local: dict[str, Any] | None = None
+    preco_referencia_exportacao: dict[str, Any] | None = None
+    modalidade_logistica: str | None = None
+    saidas_logisticas_principais: list[dict[str, Any]] = Field(default_factory=list)
+    custo_estimado: dict[str, Any] | None = None
+    prazo_estimado_dias: int | None = None
+    compatibilidade: Literal["favoravel", "atencao", "desfavoravel", "incompleta"]
+    recomendacao_incompleta: bool
+    indicadores_influentes: dict[str, Any]
+    justificativa: str
+    data_analise: str
+    informacoes_ausentes: list[str]
+    limitacoes: list[str]
 
 
-class DetalhesRetreino(BaseModel):
-    """Metadados gerados após a execução do retreinamento automático do Random Forest."""
-
-    versao: str
-    data_hora: str
-    total_amostras: int
-    oob_score: Optional[float] = None
-    acuracia_treino: Optional[float] = None
-    feedbacks_totais: int
-    feedbacks_incorporados: int
-    feedbacks_aceitos: int
-    feedbacks_corrigidos: int
-    feedbacks_sem_correcao: int
-
-
-class FeedbackColheitaResponse(BaseModel):
-    """Resposta do registro de feedback contínuo."""
-
-    sucesso: bool = True
-    id_feedback: str
-    recomendacao_id: Optional[int] = None
-    tipo_resposta: str
-    mensagem: str
-    total_feedbacks_acumulados: int
-    feedbacks_para_proximo_retreino: int
-    retreino_executado: bool
-    detalhes_retreino: Optional[DetalhesRetreino] = None
-
-
-class DiagnosticoRequest(BaseModel):
-    """Corpo da requisição para diagnóstico completo da propriedade rural."""
-
-    area_hectares: float = Field(..., gt=0, description="Área produtiva total em hectares.")
-    investimento_inicial: float = Field(..., gt=0, description="Capital inicial disponível em R$.")
-    culturas_desejadas: list[str] = Field(..., min_length=1, description="Lista de culturas desejadas.")
-    mes_evento_inicial: int = Field(default=8, ge=1, le=12, description="Mês do evento inicial (1 a 12).")
-    tipo_irrigacao: str = Field(default="Gotejamento", description="Sistema de irrigação.")
-    regiao: str = Field(default="Vale do São Francisco", description="Região produtiva.")
-    risco_climatico: float = Field(default=0.20, ge=0.0, le=1.0, description="Índice de risco climático.")
-
-
-class StatusModeloResponse(BaseModel):
-    """Auditoria do modelo ativo de colheita e contadores de feedback."""
-
-    versao_ativa: str
-    algoritmo: str
-    data_treinamento: Optional[str] = None
-    oob_score: Optional[float] = None
-    num_amostras_treino: Optional[int] = None
-    total_feedbacks_acumulados: int
-    feedbacks_aceitos: int
-    feedbacks_corrigidos: int
-    feedbacks_rejeitados_sem_correcao: int
-    historico_versoes: list[dict[str, Any]]
+class AnaliseCompletaResponse(BaseModel):
+    data_analise: str
+    origem_dados: str
+    dados_sinteticos: bool
+    filtros_aplicados: FiltrosAnalise
+    qualidade_dados: QualidadeDadosResumo
+    analise_climatica: AnaliseClimaticaResponse
+    recomendacoes_colheita: list[RecomendacaoColheitaResponse]
+    recomendacoes_exportacao: list[RecomendacaoExportacaoResponse]

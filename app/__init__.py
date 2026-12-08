@@ -1,3 +1,1 @@
-"""Pacote principal do microsserviço HarvestPoint AgroBusiness AI em Python."""
-
-__version__ = "2.0.0"
+"""Pacote principal do módulo de Data Science e recomendações do HarvestPoint."""
